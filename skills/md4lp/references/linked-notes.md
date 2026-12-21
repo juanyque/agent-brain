@@ -19,3 +19,14 @@ For “How do we know the restore worked?”, read the hub and the verification 
 ## Propose a split
 
 Read the original guide, related notes, and relevant incoming links discovered in the authorized scope. Propose a path map that turns the guide into a hub and moves each independent section to a focused note. Reuse an existing canonical note when its purpose fits. Identify links, assets, and permissions that the split must preserve. Present the split for review before applying a broad rewrite. Keep historical paths and exact Markdown bytes where the operation permits.
+
+## History and reviewed operations
+
+Use the selected project ID throughout. Check the effective document role even when the project role permits editing. A read or a request for a preview gives no permission to publish, move, restore or delete.
+
+- Call `md4lp_list_document_history` with the current `path` and optional `limit` (1–100). Read a specific version with `md4lp_read_document_revision` using its exact `oid` and returned `historicalPath` when different. Keep the current path as `path`.
+- For a connected restoration use `md4lp_review_document_restore` with `targetOid` from history. Compare the preview against current published text. Confirm with `md4lp_restore_document`, the same selectors and `reviewId`. Inspect `md4lp_get_reviewed_publication_status` by returned ID after uncertain delivery.
+- For a connected document move use `md4lp_review_document_move` then `md4lp_rename_file` with the same `oldPath`, `newPath` and returned `reviewId`. For deletion use `md4lp_review_document_deletion` then `md4lp_delete_file` with the reviewed path and ID.
+- For connected folders pair `md4lp_review_folder_move` with `md4lp_move_folder`, or `md4lp_review_folder_deletion` with `md4lp_delete_folder`. Preserve `path`, any `newPath` and the review ID. Inspect the full selection including images, code and configuration. Private-only files can remain behind. Check `md4lp_get_folder_publication_status` with `id` before any retry.
+
+Check repaired links and inherited permissions at the destination. Explain any change in access and obtain approval before setting `confirmAccessChange` for a document move or `accessChangeAcknowledged` for a folder move. If access changes during review, stop, refresh the authorization and review again. Never infer hidden paths from incomplete listings.

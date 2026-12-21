@@ -1,4 +1,4 @@
 interface:
   display_name: "MD4LP Documentation"
-  short_description: "Write and review linked notes in MD4LP"
-  default_prompt: "Use $md4lp to find, link, or review Markdown notes in an authorized MD4LP project."
+  short_description: "Write linked notes and triage MD4LP feedback"
+  default_prompt: "Use $md4lp to review comments and suggestions on the server and project I specify, prioritize open items and recommend next steps."
