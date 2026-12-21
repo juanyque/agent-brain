@@ -74,6 +74,13 @@ def run(args):
         # Only the managed path may vary. Never reconnect a detached wrapper.
         prefix, suffix = header.split(reference(common), 1)
         contents = soul.read_text()
+        if name == "boyscouter" and "Nivel máximo 2 solo para limpieza. Nivel 1 para el resto." in contents.split("## Ajustes locales")[0]:
+            scope = args.brain.resolve() / "BACKLOG/boyscout-backlog.md"
+            if (contents.splitlines().count(f"Limpieza L2: {scope}") != 1
+                    or not (common.parent / "approved_cleanup.py").is_file()
+                    or not (common.parent / "approved-cleanup.common.md").is_file()):
+                raise ValueError("Invalid local cleanup scope")
+            suffix = suffix.replace("Nivel máximo 1.", "Nivel máximo 2 solo para limpieza. Nivel 1 para el resto.")
         target, separator, _ = contents.removeprefix(prefix).partition(suffix)
         if (not contents.startswith(prefix) or not separator
                 or not target.startswith(("/", "~/")) or "\n" in target

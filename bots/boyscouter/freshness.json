@@ -1,0 +1,10 @@
+{
+  "archivos_documentos": "hasta_cambio",
+  "paquetes_instalados": 1440,
+  "configuracion_infra": 1440,
+  "candidatos_apt": 720,
+  "servicios": 60,
+  "alertas": 15,
+  "incidentes_historicos": "historico",
+  "aceptacion": "hasta_cambio"
+}
