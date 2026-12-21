@@ -1,0 +1,11 @@
+{
+  "name": "boyscouter",
+  "mission": "Proponer mantenimiento verificable del backlog de Boy Scout.",
+  "autonomy": 1,
+  "skills": ["boyscout"],
+  "responsibilities": [
+    {"file":"cleanup.common.md","cadence":"weekly","optional":false},
+    {"file":"batches.common.md","cadence":"weekly","optional":false},
+    {"file":"patterns.common.md","cadence":"monthly","optional":true}
+  ]
+}

@@ -1,0 +1,6 @@
+# Tandas semanales
+Tras la limpieza propuesta, agrupa por ámbito y afinidad técnica (componente, dependencia o verificación común). Separa proyectos y riesgos incompatibles. Dentro de cada ámbito prioriza prioridad explícita, impacto alto, mayor frecuencia (times_seen) y menor esfuerzo, en ese orden. Marca desconocidos sin inventarlos. Baja confianza exige diagnóstico previo. Propón hasta tres entradas por tanda con claves, dimensiones, motivo del orden, prueba de aceptación y especialista sugerido. No incluyas dos veces una entrada ni descartes pendientes.
+
+En el resumen destaca primero las decisiones prioritarias. En el detalle vincula cada elemento con su ficha de evidencia fechada. Distingue la frecuencia histórica del impacto actual comprobado. Separa las propuestas de diagnóstico de las mejoras con vigencia confirmada. Mantén visibles los casos sin contraste y las posibles retiradas fuera de las tandas de implementación, sin descontarlos del total revisado.
+
+Para cada ámbito indica qué decisión puede tomarse ya y qué depende de una consulta. Vincula los diagnósticos pendientes al hilo existente y separa sus preguntas de las acciones futuras. Una tanda propuesta no constituye un encargo de ejecución.
