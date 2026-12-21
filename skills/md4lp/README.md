@@ -2,6 +2,6 @@
 
 Work with your team and AI agents on the same Markdown documents. Create linked notes, review comments and suggest changes through an authorized MD4LP MCP connection.
 
-**Try it** — “On my MD4LP server, review the open notes in the handbook project. Show me the highest-priority items and recommend a response before making changes.”
+**Try it** — “Review the open comments and suggestions from my manager and tech lead in the MD4LP team handbook project. Which ones could block a new hire on day one? Group them by document, flag conflicting feedback and propose replies before making any changes.”
 
-Specify the server and project when you start. See the [skill instructions](SKILL.md) for permissions and workflows.
+Choose the MD4LP service your team uses and specify the project. See the [skill instructions](SKILL.md) for permissions and workflows.

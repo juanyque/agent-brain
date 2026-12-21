@@ -58,6 +58,8 @@ Tool documentation lives next to the scripts using Obsidian-safe common names:
 
 All tools that move or rewrite files are dry-run by default. Apply only after reviewing the printed plan.
 
+The separate MD4LP skill documents its optional read-only thread counter in `skills/md4lp/references/TOOL.review-queue.md`.
+
 ### Script conventions
 
 - Common lifecycle setup scripts live under `<agent-brain>/model/SCRIPTS/`.
