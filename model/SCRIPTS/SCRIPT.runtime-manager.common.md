@@ -61,3 +61,59 @@ The catalog does not define a `gemini` runtime or install into the legacy `~/.ge
 If `_AGENTS/SHARED/memory/` exists, Codex also receives a read-only discovery link at
 `~/.agents/brain-memory`. The installer does not replace or relocate Codex's native,
 generated `~/.codex/memories/` state.
+
+## Explicit runtime data relocation
+
+Use `--brain PATH --relocate-data orca` to plan moving the complete local
+`~/.orca/bots` directory to `_AGENTS/ORCA/bots` and replacing the source
+with a directory link. The existing userData registry stays in service. This
+macOS operation exits before the regular wiring and bootstrap paths. Its default
+mode reads metadata and prints blockers without making copies or writing logs.
+
+Apply from an independent terminal with Orca and all writers stopped and the
+brain destination kept private, ignored and outside unapproved sync. Verify
+recovery and data protection in your local runbook. Pass `--offline-reviewed`,
+`--backup-dir NEW_PRIVATE_PATH`, and `--apply` only after a clean plan.
+The destination parent must already exist. The cold backup includes the
+profile and must stay private. Use `--data-home` and `--data-profile` only
+when explicitly targeting a different runtime home or profile.
+
+The profile stays in place. Allow time for four inventory passes over it,
+including per-entry ACL and extended attribute checks. The plan lists inactive,
+user-owned Unix sockets matching `daemon/daemon-v[0-9]+.sock` in the profile.
+The backup records these exclusions in `excluded-sockets.txt`. Active sockets
+and other special files block the operation.
+
+By default all extended attributes must match. If macOS regenerates
+`com.apple.provenance`, review the mismatch before opting into
+`--allow-provenance-change` on the plan and apply with a fresh backup path.
+This permits only value changes where the attribute exists on both sides.
+The tool reports counts and still verifies the original against its initial
+inventory. Keep the retained source available for managed rollback.
+
+The source is retained as `~/.orca/.bots.pre-relocation`. Rollback uses the
+same subcommand with `--rollback-data` and a different backup directory. It
+copies the **current** linked tree back to a real source directory, leaving
+the destination and profile available. If either copy was written separately,
+reconcile the two trees before applying. After a partial failure retain the
+stage, destination, lock and copies, and verify the source state offline before
+retrying. Restart and check runtime identity, associations and automation state
+from the same profile.
+
+### Git policy for Orca data
+
+The full exclusion of the destination still requires an empty destination index.
+For granular exclusions, Git checks the projected paths of each bot before
+copying and again before publication. Exclude runtime-owned `AGENTS.md`,
+`CLAUDE.md`, `bot.json`, `.agents/skills`, `.claude/skills` and
+`memory/journal/`. The checks include paths Orca may create later. Other
+existing paths need an exclusion or a recognized authored layout. Visible
+unknown paths, indexed operational or unknown paths, and nested Git control
+files in granular mode block the move.
+
+Regular `SOUL.md`, `MEMORY.md`, authored Markdown under `memory/` outside
+the runtime journal, and regular assets of explicit skill packages with
+`SKILL.md` can stay reviewable. This checks paths and types. Review their
+contents and privacy before staging anything in Git. Ignore rules have no
+effect on backup or sync software. The verified migration stage stays outside
+Git and uses the destination filesystem for the exclusive rename.

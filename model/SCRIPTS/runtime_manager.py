@@ -342,7 +342,16 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="Apply changes. Default is dry-run.")
     parser.add_argument("--runtime", action="append", help="Restrict to a specific runtime (claude, opencode, agents, codex). Can be passed more than once.")
     parser.add_argument("--runtime-home", action="append", help="Additional runtime home to scan for symlinks. Can be passed more than once.")
+    from runtime_data_relocation import add_arguments, relocate
+
+    add_arguments(parser)
     args = parser.parse_args()
+    if args.relocate_data:
+        if args.runtime or args.runtime_home or args.common:
+            parser.error("data relocation cannot be combined with runtime wiring options")
+        return relocate(args)
+    if args.rollback_data or args.backup_dir or args.offline_reviewed or args.data_profile or args.data_home != Path.home():
+        parser.error("data relocation options require --relocate-data")
     reporter = Reporter(script_log_path(Path(__file__)))
     command_string = build_command_string()
 
