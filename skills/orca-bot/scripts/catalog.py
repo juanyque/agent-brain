@@ -1,5 +1,6 @@
 """Plan local SOUL wrappers without creating Orca identities."""
 import argparse
+import runpy
 import json
 from pathlib import Path
 import re
@@ -51,6 +52,12 @@ def run(args):
               f'Lee y aplica {reference(common)} antes de actuar. Si falla, detente. '
               f'Nivel máximo {data["autonomy"]}.\n\n## Ajustes locales\n')
     wrapper = header + "Solo revisión manual en ámbito expresamente autorizado.\n"
+    if name == "boyscouter":
+        header = (f"<!-- orca-bot:{name} -->\nLee y aplica {reference(common)} antes de actuar. "
+                  "Si falla, detente.\n\n## Ajustes locales\n")
+        wrapper = (header + "Español. Solo chat privado del propietario. Sin horarios ni envíos externos.\n"
+                   "Solo revisión manual en ámbito expresamente autorizado.\n"
+                   "Correcciones delegadas: no\nLimpieza L2: no\n")
     if args.action == "preview":
         print(wrapper, end="")
         return 0
@@ -74,13 +81,24 @@ def run(args):
         # Only the managed path may vary. Never reconnect a detached wrapper.
         prefix, suffix = header.split(reference(common), 1)
         contents = soul.read_text()
-        if name == "boyscouter" and "Nivel máximo 2 solo para limpieza. Nivel 1 para el resto." in contents.split("## Ajustes locales")[0]:
-            scope = args.brain.resolve() / "BACKLOG/boyscout-backlog.md"
-            if (contents.splitlines().count(f"Limpieza L2: {scope}") != 1
-                    or not (common.parent / "approved_cleanup.py").is_file()
-                    or not (common.parent / "approved-cleanup.common.md").is_file()):
-                raise ValueError("Invalid local cleanup scope")
-            suffix = suffix.replace("Nivel máximo 1.", "Nivel máximo 2 solo para limpieza. Nivel 1 para el resto.")
+        if name == "boyscouter":
+            legacy = data["mission"] + "\n\n"
+            if contents.startswith(legacy) and "Nivel máximo 1.\n\n## Ajustes locales" in contents:
+                prefix = legacy + prefix
+                suffix = suffix.replace("detente.", "detente. Nivel máximo 1.")
+                print("Legacy L1 wrapper. Compare preview before manual migration.")
+            policy = runpy.run_path(str(common.parent / "approved_cleanup.py"))
+            options = policy["settings"](contents)
+            enabled = options.get("Limpieza L2") == "sí"
+            if enabled and (contents.startswith(legacy) or bot != name or
+                            not (common.parent / "approved-cleanup.common.md").is_file()):
+                raise ValueError("Review local L2 settings and migrate explicitly")
+            if args.action == "doctor":
+                print("L2: " + ("disabled" if not enabled else
+                      "private Home trust, direct turn required at execution"
+                      if options.get("Confianza Home L2") == "sí" else "strict, authenticated adapter required"))
+            if enabled or "Origen Boyscout" in options:
+                policy["source"](contents, cleanup=enabled)
         target, separator, _ = contents.removeprefix(prefix).partition(suffix)
         if (not contents.startswith(prefix) or not separator
                 or not target.startswith(("/", "~/")) or "\n" in target

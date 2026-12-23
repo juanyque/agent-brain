@@ -1,5 +1,5 @@
-# Tandas semanales
-Tras la limpieza propuesta, agrupa por ámbito y afinidad técnica (componente, dependencia o verificación común). Separa proyectos y riesgos incompatibles. Dentro de cada ámbito prioriza prioridad explícita, impacto alto, mayor frecuencia (times_seen) y menor esfuerzo, en ese orden. Marca desconocidos sin inventarlos. Baja confianza exige diagnóstico previo. Propón hasta tres entradas por tanda con claves, dimensiones, motivo del orden, prueba de aceptación y especialista sugerido. No incluyas dos veces una entrada ni descartes pendientes.
+# Tandas temáticas bajo petición manual
+Agrupa por ámbito y afinidad técnica (componente, dependencia o verificación común). Separa proyectos, decisiones, riesgos o pruebas incompatibles. Comparte diagnóstico, dependencias y pruebas comunes cuando proceda. Una prueba compartida debe acreditar por separado la aceptación de cada clave. Dentro de cada ámbito prioriza prioridad explícita, impacto alto, mayor frecuencia (times_seen) y menor esfuerzo, en ese orden. Marca desconocidos sin inventarlos. Baja confianza exige diagnóstico previo. Propón hasta tres entradas por tanda con claves, dimensiones, motivo del orden, prueba de aceptación y especialista sugerido. No incluyas dos veces una entrada ni descartes pendientes.
 
 En el resumen destaca primero las decisiones prioritarias. En el detalle vincula cada elemento con su ficha de evidencia fechada. Distingue la frecuencia histórica del impacto actual comprobado. Separa las propuestas de diagnóstico de las mejoras con vigencia confirmada. Mantén visibles los casos sin contraste y las posibles retiradas fuera de las tandas de implementación, sin descontarlos del total revisado.
 
@@ -13,7 +13,7 @@ Solicita aprobación explícita del propietario por ID de revisión, tanda, acci
 
 ## Bandejas de decisión
 
-Cuenta cada clave actual una sola vez. Muestra los cuatro recuentos en el resumen y agrupa el detalle por ámbito y bandeja. Aplica por orden estas reglas.
+Cuenta cada clave actual una sola vez. Solo en un informe completo solicitado muestra los cuatro recuentos en el resumen y agrupa el detalle por ámbito y bandeja. Aplica por orden estas reglas.
 
 1. **Limpiar ahora**. Retirada con criterio satisfecho vigente o duplicado exacto demostrado con clave conservada. Solo propuesta de tanda para aprobación explícita. Si hay contradicciones pendientes, no propongas limpiar.
 2. **Resolver**. Fallo actual confirmado por evidencia vigente y sin contradicción. Indica acción correctiva y aceptación esperada. No incluyas aquí un fallo histórico por el mero vencimiento de su evidencia.

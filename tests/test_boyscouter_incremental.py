@@ -67,3 +67,32 @@ class Incremental(unittest.TestCase):
         self.assertIsNone(self.send("resume", key=None))
         self.assertEqual(self.send("resume")["reason"], "resolved")
         self.send("present", 3, ok=False)
+
+    def test_theme_restart_and_individual_acceptance(self):
+        batch = dict(members=["B", "C", "D"], pending=["E"])
+        self.send("present", 0, **batch)
+        self.send("attend", 1)
+        record = dict(evidence="fixture 2026-01-01", validity="current",
+                      result="verified", acceptance="dry run")
+        self.send("save", 2, results={"B": record})
+        self.send("finish", 3, ok=False)
+        self.send("save", 3, results={"E": record}, ok=False)
+        self.send("save", 3, results={"C": dict(record, approval=True)}, ok=False)
+        self.send("defer", 3)
+        self.send("present", 4, members=["C"], ok=False)
+        self.send("present", 4)
+        self.send("attend", 5)
+        resumed = self.send("resume", key=None)
+        self.assertEqual(resumed["pending"], ["E"])
+        self.assertEqual(resumed["results"], {"B": record})
+        self.send("save", 6, results={"C": record, "D": dict(record, result="pending")})
+        self.send("finish", 7)
+        self.assertIsNone(self.send("resume", key=None))
+        self.assertEqual(self.send("resume")["results"]["D"]["result"], "pending")
+        self.assertEqual(self.send("resume")["pending"], ["E"])
+
+    def test_batch_boundaries(self):
+        for members in ([], ["B", "B"], ["B", "C", "D", "E"], [" B"], ["E"]):
+            self.send("present", 0, members=members, pending=["E"], ok=False)
+        self.send("present", 0, members=["B"])
+        self.assertEqual(self.send("resume")["members"], ["B"])

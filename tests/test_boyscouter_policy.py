@@ -28,6 +28,15 @@ class BoyscouterPolicy(unittest.TestCase):
                 self.assertNotIn(bad, positive)
         self.assertFalse(expected)
 
+    def test_thematic_default(self):
+        soul = (BOT / "SOUL.common.md").read_text()
+        incremental = (BOT / "incremental.common.md").read_text()
+        self.assertIn("una decisión temática por turno", soul)
+        for rule in ("todos los hallazgos relacionados", "vista autorizada",
+                     "una sola clave", "hasta tres claves compatibles",
+                     "pendientes del tema", "Ninguna opción autoriza L2"):
+            self.assertIn(rule, incremental)
+
     def test_scope_and_authority(self):
         soul = (BOT / "SOUL.common.md").read_text()
         batches = (BOT / "batches.common.md").read_text()

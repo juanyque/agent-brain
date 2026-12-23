@@ -1,6 +1,6 @@
 # Boyscouter
 
-Review the Boy Scout backlog one item at a time. The bot checks the evidence and proposes what to keep, update or close. You decide whether to act.
+Review one theme at a time in groups of up to three compatible findings. You can also request a single finding. The bot checks the evidence and proposes what to keep, update or close. You decide whether to act.
 
 **Try it** — “Review this backlog item and show me whether it still applies. Leave the backlog unchanged.”
 

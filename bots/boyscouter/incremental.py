@@ -14,6 +14,10 @@ def check(ok):
 
 def update(db, event):
     fields = {"scope", "key", "id", "action", "version", "reason", "evidence", "query"}
+    if event.get("action") == "present":
+        fields.update(("members", "pending"))
+    elif event.get("action") == "save":
+        fields.add("results")
     check(set(event) <= fields)
     for name in ("scope", "key", "id", "action"):
         check(isinstance(event[name], str) and 0 < len(event[name].strip()) <= 160)
@@ -41,12 +45,25 @@ def update(db, event):
         effect = "none"
         if action == "present":
             check(not active and card["state"] in ("pending", "deferred"))
+            if "members" in card:
+                check(event.get("members", card["members"]) == card["members"])
+                check(event.get("pending", card["pending"]) == card["pending"])
+            elif "members" in event or "pending" in event:
+                members, pending = event["members"], event.get("pending", [])
+                check(isinstance(members, list) and 1 <= len(members) <= 3)
+                check(isinstance(pending, list))
+                keys = members + pending
+                check(all(isinstance(k, str) and k == k.strip() and 0 < len(k) <= 160 for k in keys))
+                check(len(set(keys)) == len(keys))
+                card.update(members=members, pending=pending, results={})
             db.execute("INSERT INTO focus VALUES (?,?)", (scope, key))
             card["state"] = "shown"
             effect = "card"
         elif action in ("defer", "finish"):
             check(action == "defer" or (card["state"] == "selected" and not card.get("query")))
             check(focused)
+            if action == "finish" and "members" in card:
+                check(set(card["results"]) == set(card["members"]))
             db.execute("DELETE FROM focus WHERE scope=?", (scope,))
             card["state"] = "deferred" if action == "defer" else "done"
         elif action == "attend":
@@ -60,6 +77,15 @@ def update(db, event):
             check(row and (focused and card["state"] == "selected" or
                            card.get("query") and event.get("query") == card["query"]
                            and event.get("evidence")))
+            if "results" in event:
+                results = event["results"]
+                check("members" in card and isinstance(results, dict) and results)
+                for member, record in results.items():
+                    check(member in card["members"] and isinstance(record, dict))
+                    check(set(record) == {"evidence", "validity", "result", "acceptance"})
+                    check(all(isinstance(v, str) and v.strip() and len(v) <= 400
+                              for v in record.values()))
+                card["results"].update(results)
             if card.get("query"):
                 check(event.get("query") == card["query"] and event.get("evidence"))
                 card.pop("query")
