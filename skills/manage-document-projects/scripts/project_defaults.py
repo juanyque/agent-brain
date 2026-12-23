@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar, Literal, override
+from typing import ClassVar, Literal
 
+from typing_extensions import override
 from clause_selection import DocumentData
 from document_preflight import (
     DocumentPreflightRequest,

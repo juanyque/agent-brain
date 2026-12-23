@@ -3,10 +3,11 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass
-from enum import StrEnum
 from pathlib import Path
-from typing import ClassVar, Self, override
+from typing import ClassVar
 
+from document_enums import StrEnum
+from typing_extensions import Self, override
 import yaml
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from pydantic_core import PydanticCustomError

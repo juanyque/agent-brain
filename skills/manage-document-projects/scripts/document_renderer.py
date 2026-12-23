@@ -3,8 +3,8 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import override
 
+from typing_extensions import override
 from clause_selection import ClauseSelection, DocumentData
 from document_output import (
     OutputExistsError,

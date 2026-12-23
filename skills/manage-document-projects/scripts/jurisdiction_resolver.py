@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timezone
 from hashlib import sha256
 from pathlib import Path
-from typing import ClassVar, Literal, override
+from typing import ClassVar, Literal
 
+from typing_extensions import override
 import httpx2
 import yaml
 from governance_models import (
@@ -135,7 +136,7 @@ def _capture_evidence(
         source_id=source.id,
         official_url=source.official_url,
         resolved_url=str(response.url),
-        checked_at=datetime.now(UTC),
+        checked_at=datetime.now(timezone.utc),
         status_code=response.status_code,
         content_sha256=sha256(response.content).hexdigest(),
     )

@@ -1,12 +1,13 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.10"
 # dependencies = [
 #     "jinja2>=3.1.6,<4",
 #     "jsonschema>=4.25,<5",
 #     "pydantic>=2.10,<3",
 #     "pyyaml>=6.0.2,<7",
 #     "typer>=0.15,<1",
+#     "typing-extensions>=4.12,<5",
 # ]
 # ///
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import ClassVar, Literal
 
@@ -109,7 +109,7 @@ def build_provenance(request: ProvenanceRequest) -> GeneratedDocumentProvenance:
     )
     return GeneratedDocumentProvenance(
         provenance_version="0.1.0",
-        generated_at=datetime.now(UTC),
+        generated_at=datetime.now(timezone.utc),
         document_status=request.document_status,
         inputs=InputProvenance(
             template=str(request.template),

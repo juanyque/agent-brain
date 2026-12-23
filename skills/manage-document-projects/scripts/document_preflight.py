@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, Literal, override
+from typing import Final, Literal
 
+from typing_extensions import override
 import yaml
 from pydantic import JsonValue
 from selection_inputs import ProjectTypeManifest, SelectionProjectError

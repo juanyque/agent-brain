@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from enum import StrEnum, unique
-from typing import ClassVar, Literal, assert_never, override
+from enum import unique
+from typing import ClassVar, Literal
 
+from document_enums import StrEnum
+from typing_extensions import assert_never, override
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_core import PydanticCustomError

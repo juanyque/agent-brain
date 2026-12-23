@@ -110,7 +110,9 @@ def _write_request(workspace: Path, base_url: str) -> Path:
                         ),
                     },
                 },
-                "documents": {},
+                "documents": yaml.safe_load(
+                    (PACKAGE / "project-type.yaml").read_text(encoding="utf-8")
+                )["documents"],
             },
             sort_keys=False,
         ),

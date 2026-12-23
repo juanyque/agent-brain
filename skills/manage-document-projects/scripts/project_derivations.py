@@ -4,8 +4,9 @@ import calendar
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import ClassVar, Literal, override
+from typing import ClassVar, Literal
 
+from typing_extensions import override
 from pydantic import BaseModel, ConfigDict, JsonValue
 from rental_calculations import calculate_initial_payment
 from selection_inputs import SelectionProjectError

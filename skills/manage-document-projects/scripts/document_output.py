@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import subprocess
 from dataclasses import dataclass
-from enum import StrEnum
 from pathlib import Path
-from typing import assert_never, override
 
+from document_enums import StrEnum
+from typing_extensions import assert_never, override
 from selection_inputs import SelectionProjectError
 from workspace_config import GitVisibility, ResolvedWorkspace
 

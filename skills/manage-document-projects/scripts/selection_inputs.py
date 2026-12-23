@@ -4,8 +4,9 @@ import json
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from typing import ClassVar, Protocol, TypeVar, override
+from typing import ClassVar, Protocol, TypeVar
 
+from typing_extensions import override
 import yaml
 from clause_selection import DocumentData
 from jsonschema import Draft202012Validator

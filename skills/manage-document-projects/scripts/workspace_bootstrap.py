@@ -4,8 +4,8 @@ import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import override
 
+from typing_extensions import override
 from selection_inputs import SelectionProjectError
 from workspace_config import ResolvedWorkspace, default_config_path, load_workspace
 

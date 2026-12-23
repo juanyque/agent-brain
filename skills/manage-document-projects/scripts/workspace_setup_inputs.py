@@ -3,8 +3,9 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar, override
+from typing import ClassVar
 
+from typing_extensions import override
 import typer
 from pydantic import BaseModel, ConfigDict
 from selection_inputs import SelectionProjectError

@@ -3,8 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import ClassVar, Literal, assert_never, override
+from typing import ClassVar, Literal
 
+from typing_extensions import assert_never, override
 from approval_ledger import (
     ApprovalLedger,
     ApprovalLedgerEntry,

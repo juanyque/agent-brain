@@ -105,8 +105,15 @@ def test_reports_missing_paths_for_an_incomplete_draft() -> None:
     with tempfile.TemporaryDirectory() as raw:
         workspace = Path(raw)
 
+        # Meet the lease preflight while keeping optional clause inputs absent.
+        draft = yaml.safe_load(INCOMPLETE_DATA.read_text(encoding="utf-8"))
+        complete = yaml.safe_load(COMPLETE_DATA.read_text(encoding="utf-8"))
+        draft["operation"]["payment"]["iban"] = complete["operation"]["payment"]["iban"]
+        data = workspace / "draft.yaml"
+        data.write_text(yaml.safe_dump(draft), encoding="utf-8")
+
         # When
-        result, output = _run_selector(INCOMPLETE_DATA, workspace)
+        result, output = _run_selector(data, workspace)
 
         # Then
         assert result.returncode == 0, result.stdout + result.stderr

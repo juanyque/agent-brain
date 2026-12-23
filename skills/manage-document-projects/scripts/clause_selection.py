@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from enum import StrEnum, unique
-from typing import Annotated, ClassVar, Literal, TypeAlias, assert_never
+from enum import unique
+from typing import Annotated, ClassVar, Literal, TypeAlias
 
+from document_enums import StrEnum
+from typing_extensions import assert_never
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, RootModel
 
 

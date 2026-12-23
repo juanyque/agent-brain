@@ -3,8 +3,9 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, override
+from typing import Final
 
+from typing_extensions import override
 from selection_inputs import SelectionProjectError
 
 SIGNATURE_NAMESPACE: Final = "manage-document-projects"

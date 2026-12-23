@@ -3,12 +3,13 @@ from __future__ import annotations
 import subprocess
 import sys
 import tempfile
+import unittest
 from decimal import Decimal
 from pathlib import Path
 from typing import ClassVar
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "manage-document-projects"
@@ -16,12 +17,27 @@ PACKAGE = SKILL / "assets" / "project-types" / "residential-lease"
 SCRIPTS = SKILL / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from clause_selection import DocumentData
+from clause_selection import DocumentData, Implementation
 from document_formatting import es_date, es_iban, es_money, es_number
 from project_defaults import reservation_publication_blockers, resolve_project_data
 from rental_calculations import calculate_initial_payment
 
 INITIALIZER = SCRIPTS / "init_document_project.py"
+
+
+class DocumentEnumCompatibilityTests(unittest.TestCase):
+    def test_string_behavior_and_wire_format(self) -> None:
+        member = Implementation.FRAGMENT_READY
+        value = "fragment-ready"
+        self.assertIsInstance(member, str)
+        self.assertEqual(str(member), value)
+        self.assertEqual(f"{member:>20}", value.rjust(20))
+        self.assertEqual({member: 1}[value], 1)
+        adapter = TypeAdapter(Implementation)
+        self.assertEqual(adapter.dump_json(member), b'"fragment-ready"')
+        self.assertIs(adapter.validate_json(adapter.dump_json(member)), member)
+        with self.assertRaises(ValueError):
+            Implementation("unknown")
 
 
 class _FrozenModel(BaseModel):

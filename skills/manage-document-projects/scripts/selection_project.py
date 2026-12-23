@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import override
 
+from typing_extensions import override
 import yaml
 from clause_selection import (
     ClauseCatalog,
