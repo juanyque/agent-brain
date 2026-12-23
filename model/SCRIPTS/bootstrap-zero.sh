@@ -8,6 +8,7 @@
 #
 # Usage:
 #   bootstrap-zero.sh --home <brain_path> [--apply] [--update] [--runtime claude,opencode,agents,codex,antigravity] [--symlink-policy copy|keep]
+#     --launcher-only  install/check only brain, without updating or accessing a vault
 #     --home      the brain path (if omitted, prompts interactively)
 #     --apply     execute (default: dry-run plan only)
 #     --update    git-pull the agent-brain repo before wiring
@@ -25,6 +26,7 @@ FIND_HOME="$REPO_ROOT/skills/brain/scripts/find_home.py"
 PUBLIC_BOOTSTRAP_URL="https://raw.githubusercontent.com/juanyque/agent-brain/main/bootstrap-zero.sh"
 
 BRAIN_PATH=""
+LAUNCHER_ONLY=0
 APPLY=0
 UPDATE=0
 RUNTIME_FILTER=""
@@ -107,6 +109,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --home) BRAIN_PATH="${2:-}"; shift 2 ;;  # --brain alias
     --brain) BRAIN_PATH="${2:-}"; shift 2 ;;
+    --launcher-only) LAUNCHER_ONLY=1; shift ;;
     --apply) APPLY=1; shift ;;
     --update) UPDATE=1; shift ;;
     --runtime) RUNTIME_FILTER="${2:-}"; shift 2 ;;
@@ -162,6 +165,18 @@ prompt_from_tty() {
   exec 9<&-
   printf -v "$target_var" '%s' "$answer"
 }
+
+launcher() {
+  run_command python3 "$SCRIPT_DIR/install_launcher.py" "$@"
+}
+if [[ $LAUNCHER_ONLY -eq 1 ]]; then
+  if [[ $UPDATE -eq 1 || -n "$BRAIN_PATH" || -n "$RUNTIME_FILTER" ]]; then
+    error "Use --launcher-only with --apply or alone"
+    exit 2
+  fi
+  if [[ $APPLY -eq 1 ]]; then launcher --apply; else launcher; fi
+  exit 0
+fi
 
 # --- Step 0: resolve brain path ------------------------------------------------
 if [[ -z "$BRAIN_PATH" ]]; then
@@ -225,6 +240,7 @@ if [[ ! -d "$REPO_ROOT/.git" ]]; then
 fi
 if [[ $UPDATE -eq 1 ]]; then echo "  updating (git pull --ff-only)..."; run git -C "$REPO_ROOT" pull --ff-only; fi
 echo "  repo: $REPO_ROOT"
+launcher
 echo
 
 if [[ -z "${AGENT_BRAIN_LOG_DIR:-}" ]]; then
@@ -255,6 +271,8 @@ fi
 run_command python3 "$SCRIPT_DIR/runtime_manager.py" "${RT_ARGS[@]}"
 echo
 
+if [[ $APPLY -eq 1 ]]; then launcher --apply; fi
+
 # --- Step 5: health-check ------------------------------------------------------
 section "== health-check =="
 if [[ $APPLY -eq 0 ]]; then
@@ -262,6 +280,7 @@ if [[ $APPLY -eq 0 ]]; then
   echo "   the bundled brain skill, and detected runtime wiring)"
 else
   fail=0
+  launcher --check || fail=1
   check() { local label="$1" path="$2"; if [[ -e "$path" || -L "$path" ]]; then ok "  OK   $label"; else color_stdout "$RED" "  FAIL $label ($path)"; fail=1; fi; }
   if [[ -L "$BRAIN_PATH/_COMMON" ]] \
     && [[ "$(cd "$BRAIN_PATH/_COMMON" 2>/dev/null && pwd -P)" == "$(cd "$MODEL_DIR" && pwd -P)" ]]; then

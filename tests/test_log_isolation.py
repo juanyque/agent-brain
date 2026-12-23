@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import hashlib
-import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+
+from tests.test_bootstrap import isolated_bootstrap_env
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,11 +50,10 @@ class BootstrapLogIsolationTests(unittest.TestCase):
             brain.mkdir()
             home.mkdir()
             (brain / "seed.md").write_text("seed\n", encoding="utf-8")
-            env = os.environ.copy()
+            env = isolated_bootstrap_env(home)
             env.pop("AGENT_BRAIN_LOG_DIR", None)
             env.update(
                 {
-                    "HOME": str(home),
                     "GIT_CONFIG_GLOBAL": "/dev/null",
                     "GIT_CONFIG_SYSTEM": "/dev/null",
                     "GIT_EDITOR": "false",

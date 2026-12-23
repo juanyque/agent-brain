@@ -6,8 +6,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import assert_never
 
+from model.SCRIPTS.typing_compat import assert_never
 from tests import model_check_brain_compat_cases as cases
 
 

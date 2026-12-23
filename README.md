@@ -37,6 +37,24 @@ curl -fsSL https://raw.githubusercontent.com/juanyque/agent-brain/main/bootstrap
   | bash -s -- --brain /path/to/brain --apply
 ```
 
+### Lifecycle launcher
+
+Full bootstrap installs `brain find-home`, `brain session-open` and
+`brain session-close` through one executable link in `~/.local/bin`.
+For a custom installation set `BRAIN_BIN_DIR` to an absolute directory already
+on PATH for both the installer and the clients. Use the same setting on reinstall.
+From the official checkout, preview or reinstall just the launcher without
+updating Git or opening a vault:
+
+```bash
+bash model/SCRIPTS/bootstrap-zero.sh --launcher-only
+bash model/SCRIPTS/bootstrap-zero.sh --launcher-only --apply
+```
+
+If resolution fails, stop and reinstall. The installer refuses foreign commands
+and conflicting links. Restore a missing checkout at its original location first.
+Do not add aliases or change PATH as a workaround.
+
 ### If `_COMMON` already exists
 
 If your brain already has a `_COMMON` symlink pointing to a different model (e.g. from another setup), the dry-run reports the current entry and desired symlink separately, including the raw target of a broken link. It also checks every template symlink managed by `home_setup` and reports stale targets. On `--apply`, the installer preserves the existing `_COMMON` entry as `_COMMON.backup-<ts>`, repoints `_COMMON` to agent-brain, and relinks stale managed templates through the new `_COMMON`. Regular template files remain untouched. The Git snapshot created before installation provides an additional rollback anchor.

@@ -7,7 +7,9 @@ import sys
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal, assert_never
+from typing import Literal
+
+from model.SCRIPTS.typing_compat import assert_never
 
 
 ROOT = Path(__file__).resolve().parents[1]

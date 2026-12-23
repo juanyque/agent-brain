@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from tests.test_bootstrap import run_pty_bootstrap
+from tests.test_bootstrap import isolated_bootstrap_env, run_pty_bootstrap
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -16,8 +15,7 @@ ANSI_ESCAPE = "\x1b["
 
 
 def bootstrap_environment(home: Path) -> dict[str, str]:
-    env = os.environ.copy()
-    env["HOME"] = str(home)
+    env = isolated_bootstrap_env(home)
     env.pop("NO_COLOR", None)
     return env
 

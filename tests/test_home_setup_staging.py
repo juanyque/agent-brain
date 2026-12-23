@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import io
-import os
 import shlex
 import subprocess
 import sys
@@ -9,6 +8,8 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+
+from tests.test_bootstrap import isolated_bootstrap_env
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME_SETUP_SCRIPT = ROOT / "model" / "SCRIPTS" / "home_setup.py"
@@ -27,8 +28,7 @@ class HomeSetupStagingTests(unittest.TestCase):
             home = root / "home"
             brain.mkdir()
             home.mkdir()
-            env = os.environ.copy()
-            env["HOME"] = str(home)
+            env = isolated_bootstrap_env(home)
 
             result = subprocess.run(
                 [
@@ -86,8 +86,7 @@ class HomeSetupStagingTests(unittest.TestCase):
             external = root / "external.md"
             external.write_text("# External\n", encoding="utf-8")
             (brain / "linked.md").symlink_to(external)
-            env = os.environ.copy()
-            env["HOME"] = str(home)
+            env = isolated_bootstrap_env(home)
 
             result = subprocess.run(
                 [

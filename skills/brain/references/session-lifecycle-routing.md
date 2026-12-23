@@ -7,14 +7,14 @@
 ## Downstream Rules
 
 - Load RULES-SESSION-LIFECYCLE.md for day rollover, close-session consolidation, and multi-session coordination details.
-- Use session_open.py as the canonical open-session authority and session_bootstrap.py only as compatibility fallback.
+- Use session_open.py as the canonical open-session authority via `brain session-open`.
 - Do not load maintenance, setup, tool-catalog, or constraints references during ordinary session start.
 
 ## After brain resolution
 
-Once a brain path is confirmed, run `session_open.py` to load context and prepare the session in one call.
+Once a brain path is confirmed, run `brain session-open` to load context and prepare the session in one call.
 
-Run `session_open.py` immediately after resolution. Do not pre-read the brain's `AGENTS.md`,
+Run `brain session-open` immediately after resolution. Do not pre-read the brain's `AGENTS.md`,
 `BRAIN.md`, `WIP/WIP.md`, `TASK_TYPES/TASK_TYPES.md`, or their `_COMMON/*.common.md`
 sources; global runtime instructions are already loaded and the compact digest is the intended
 entrypoint.
@@ -32,7 +32,7 @@ entrypoint.
 If you cannot resolve the real id, **stop and ask the user** rather than inventing one.
 
 ```bash
-python3 ~/.agents/skills/brain/scripts/session_open.py \
+brain session-open \
   --brain-root "<brain_path>" \
   --session-id "<REAL session id from your runtime>" \
   --runtime <antigravity|claude|opencode|codex> \
@@ -49,7 +49,7 @@ After reviewing the digest, announce to the user that the brain is connected and
 After the user acknowledges the digest (or when the session open is routine), pass `--apply` to create the session note and idempotently register it in today's daily `# Sessions` block:
 
 ```bash
-python3 ~/.agents/skills/brain/scripts/session_open.py \
+brain session-open \
   --brain-root "<brain_path>" \
   --session-id "<REAL session id>" \
   --runtime <antigravity|claude|opencode|codex> \
@@ -62,9 +62,9 @@ python3 ~/.agents/skills/brain/scripts/session_open.py \
 daily summary, refreshes the canonical session-note link, removes known `# Sessions` template
 scaffold, and verifies that the session note and daily contain one canonical recovery command.
 
-**Day rollover**: if the digest reports `day_rollover_detected: yes`, load the brain-local `RULES-SESSION-LIFECYCLE.md` when present, otherwise `_COMMON/RULES-SESSION-LIFECYCLE.common.md`, and run the semantic review in Flow 1 / Flow 2 Scenario B first. When that review is complete, run `session_open.py --prepare-daily --apply` once. `--prepare-daily` links the new daily to the nearest existing daily notes, updates those neighbors reciprocally with rollback on failure, and leaves `# Sessions` empty before the same command performs the idempotent registration. It refuses divergent local/common daily templates and ambiguous or malformed navigation instead of choosing silently.
+**Day rollover**: if the digest reports `day_rollover_detected: yes`, load the brain-local `RULES-SESSION-LIFECYCLE.md` when present, otherwise `_COMMON/RULES-SESSION-LIFECYCLE.common.md`, and run the semantic review in Flow 1 / Flow 2 Scenario B first. When that review is complete, run `brain session-open --prepare-daily --apply` once. `--prepare-daily` links the new daily to the nearest existing daily notes, updates those neighbors reciprocally with rollback on failure, and leaves `# Sessions` empty before the same command performs the idempotent registration. It refuses divergent local/common daily templates and ambiguous or malformed navigation instead of choosing silently.
 
-**Resumed session**: a restore or relaunch continuing an existing session id (compaction restore banner, `-s`/`--resume`/`resume <id>`) re-runs `session_open.py` with that id before substantive work. The re-run is idempotent — it reuses the existing note, refreshes its recovery block, and upserts the session into **today's** daily `# Sessions` with the original note link, so the activity is recorded on the real activity date. On a new calendar day this is Flow 1 (`day_rollover_detected: yes`): complete that review first, then re-run with `--prepare-daily --apply`. Never create a second session note for the same session id. A note whose Status is `consolidated` or `stale-follow-up` is refused in apply mode (consolidation is a close): continue in a new session id or pass `--reopen-consolidated`, which records `Status → open` plus a dated `Reopened` line before registering (see `RULES-SESSION-LIFECYCLE.md` → "Reopening a closed session").
+**Resumed session**: a restore or relaunch continuing an existing session id (compaction restore banner, `-s`/`--resume`/`resume <id>`) re-runs `brain session-open` with that id before substantive work. The re-run is idempotent — it reuses the existing note, refreshes its recovery block, and upserts the session into **today's** daily `# Sessions` with the original note link, so the activity is recorded on the real activity date. On a new calendar day this is Flow 1 (`day_rollover_detected: yes`): complete that review first, then re-run with `--prepare-daily --apply`. Never create a second session note for the same session id. A note whose Status is `consolidated` or `stale-follow-up` is refused in apply mode (consolidation is a close): continue in a new session id or pass `--reopen-consolidated`, which records `Status → open` plus a dated `Reopened` line before registering (see `RULES-SESSION-LIFECYCLE.md` → "Reopening a closed session").
 
 **If the brain has no operational files** (`AGENTS.md`, `BRAIN.md` all missing): ask the user whether to proceed with generic notes conventions, and be conservative about writes.
 
@@ -72,7 +72,8 @@ scaffold, and verifies that the session note and daily contain one canonical rec
 
 **Conditional payloads**: runtime-injected project instructions are already loaded by the agent runtime. After the digest, load only the one rule, task, or reference whose trigger matches the current work. Load `BRAIN.md` only for structural or classification questions.
 
-**Fallback** (if `session_open.py` is unavailable): read the operational files manually in this order: `AGENTS.md` → `BRAIN.md` → `WIP/WIP.md` → `TASK_TYPES/TASK_TYPES.md`, run `session_bootstrap.py --brain-root <brain_path>`, then create the session note and update the daily manually per `RULES-SESSION-LIFECYCLE.md` Flow 2.
+If the launcher is missing or broken, stop and request official reinstallation
+as described in SKILL.md. Never open a session manually as a workaround.
 
 ## Project-aware note loading
 

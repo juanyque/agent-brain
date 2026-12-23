@@ -68,8 +68,8 @@ Never overwrite brain-local files. `home_setup.py` creates only **missing** wrap
 Exposed through runtime symlinks (e.g. `~/.agents/skills/brain/scripts/`). Prefer runtime paths over local copies.
 
 ```bash
-python3 ~/.agents/skills/brain/scripts/find_home.py [path]
-python3 ~/.agents/skills/brain/scripts/session_open.py --brain-root <path> --session-id <id> --runtime <runtime>
+brain find-home [path]
+brain session-open --brain-root <path> --session-id <id> --runtime <runtime>
 python3 ~/.agents/skills/brain/scripts/maintenance_scheduler.py --brain-root <path>
 python3 ~/.agents/skills/brain/scripts/standardize_assessment.py --brain-root <path>
 python3 ~/.agents/skills/brain/scripts/attachments_audit.py --brain-root <path> --scope-root <scope>

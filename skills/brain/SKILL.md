@@ -13,6 +13,7 @@ allowed-tools:
   - Grep
   - Agent
   - AskUserQuestion
+  - Bash(brain:*)
   - Bash(python3:*, git mv:*, mkdir:*)
 metadata:
   short-description: Connect to a notes brain and document activity
@@ -22,15 +23,23 @@ metadata:
 
 Connect the current session to a notes brain, load its operating model, and document session activity there. Obsidian vaults are supported, but Obsidian is not required.
 
+## Lifecycle launcher
+
+Use only the installed `brain` command for discovery, opening and closing.
+If missing or broken, stop and ask the user to reinstall from the official
+checkout with `bash model/SCRIPTS/bootstrap-zero.sh --launcher-only --apply`.
+Do not search for scripts, change PATH, define aliases or bypass the launcher.
+Keep the original working directory. Other tools remain relative to this skill.
+
 ## Invocation routing
 
 For explicit invocation, Codex CLI and the IDE extension use `$brain`; Antigravity CLI and
 Claude Code use `/brain`. Natural-language requests can still activate the skill implicitly.
 
-- No arguments, `session`, `nueva sesión`, `new session`, `inicio sesión`, `connect`, or `start` → run the session-start protocol: resolve the brain, run `session_open.py` (see "After brain resolution"), consume the compact digest, and follow Flow 2 (`new session`) for the detected scenario. Flow 2 creates today's daily note when it is missing — first consolidating the durable work of clearly-finished previous sessions (State-driven rollover), then closing the previous day. Starting the day is part of session start and does **not** require an explicit `nuevo día` instruction.
-- `new-day`, `nuevo día`, `cambio de día`, `cambia de día`, or `we changed day` → run the day-rollover protocol. Resolve the brain, run `session_open.py` (day_rollover_detected will be `yes`), load `RULES-SESSION-LIFECYCLE.md`, and follow Flow 1 (`day change / same session continues`). Do not create a new session note in this flow.
-- Resumed or restored session (compaction restore banner, runtime relaunch with the same session id via `-s`/`--resume`/`resume <id>`, or any continuation whose session note already exists) → re-run `session_open.py` with the same session id before substantive work. It is idempotent: it reuses the existing note and registers the session in **today's** daily `# Sessions` (the real activity date, never the note's creation date). On a new calendar day the digest reports `day_rollover_detected: yes` — complete that review, then re-run with `--prepare-daily --apply`. Never create a second session note for the same session id. If the note's Status is `consolidated` or `stale-follow-up`, apply refuses: continue in a **new** session id, or pass `--reopen-consolidated` to record an explicit reopen (`Status → open` + dated `Reopened` line) before the normal registration.
-- `close session`, `cerrar sesión`, `cerramos la sesión`, `wrap up`, `end session`, `consolidate`, or `consolidar` → run the session-close protocol: resolve the brain, load `RULES-SESSION-LIFECYCLE.md` (Closing gate + Consolidation rules), then run `session_close.py`. Use the canonical apply form `session_close.py --brain-root <brain> --apply handoff <session-id>` for a handoff. For full consolidation, use `session_close.py --brain-root <brain> --cwd <cwd> --apply consolidate <session-id> --archive` (pass the session's real working directory as `--cwd` so the still-due-sources check selects the right environment profile) when the closing gate passes and the session note is Git-tracked; the brain-internal move has standing user authorization and needs no separate Git confirmation. If the note is untracked, omit `--archive` and report why it remains in place. The CLI also accepts a trailing `--apply` so equivalent natural invocations do not fail. Objectives review is required before consolidation (see `RULES-DAILY-NOTES.md`).
+- No arguments, `session`, `nueva sesión`, `new session`, `inicio sesión`, `connect`, or `start` → run the session-start protocol: resolve the brain, run `brain session-open` (see "After brain resolution"), consume the compact digest, and follow Flow 2 (`new session`) for the detected scenario. Flow 2 creates today's daily note when it is missing — first consolidating the durable work of clearly-finished previous sessions (State-driven rollover), then closing the previous day. Starting the day is part of session start and does **not** require an explicit `nuevo día` instruction.
+- `new-day`, `nuevo día`, `cambio de día`, `cambia de día`, or `we changed day` → run the day-rollover protocol. Resolve the brain, run `brain session-open` (day_rollover_detected will be `yes`), load `RULES-SESSION-LIFECYCLE.md`, and follow Flow 1 (`day change / same session continues`). Do not create a new session note in this flow.
+- Resumed or restored session (compaction restore banner, runtime relaunch with the same session id via `-s`/`--resume`/`resume <id>`, or any continuation whose session note already exists) → re-run `brain session-open` with the same session id before substantive work. It is idempotent: it reuses the existing note and registers the session in **today's** daily `# Sessions` (the real activity date, never the note's creation date). On a new calendar day the digest reports `day_rollover_detected: yes` — complete that review, then re-run with `--prepare-daily --apply`. Never create a second session note for the same session id. If the note's Status is `consolidated` or `stale-follow-up`, apply refuses: continue in a **new** session id, or pass `--reopen-consolidated` to record an explicit reopen (`Status → open` + dated `Reopened` line) before the normal registration.
+- `close session`, `cerrar sesión`, `cerramos la sesión`, `wrap up`, `end session`, `consolidate`, or `consolidar` → run the session-close protocol: resolve the brain, load `RULES-SESSION-LIFECYCLE.md` (Closing gate + Consolidation rules), then run `brain session-close`. Use the canonical apply form `brain session-close --brain-root <brain> --apply handoff <session-id>` for a handoff. For full consolidation, use `brain session-close --brain-root <brain> --cwd <cwd> --apply consolidate <session-id> --archive` (pass the session's real working directory as `--cwd` so the still-due-sources check selects the right environment profile) when the closing gate passes and the session note is Git-tracked; the brain-internal move has standing user authorization and needs no separate Git confirmation. If the note is untracked, omit `--archive` and report why it remains in place. The CLI also accepts a trailing `--apply` so equivalent natural invocations do not fail. Objectives review is required before consolidation (see `RULES-DAILY-NOTES.md`).
 - `ingesta <fuente>` or `ingest <fuente>` (`$brain ingesta <fuente>` in Codex/OpenCode) → source ingestion is a brain-scoped optional capability (`RULES-OPTIONAL-CAPABILITIES.common.md` → "Source ingestion"); only proceed if `WIP/WIP.md` links `sources.registry.md` anywhere (no project filter). Look up `<fuente>` there; if missing, ambiguous, disabled, or blocked (see `source_scheduler.py list-due`), fail closed and say so. Otherwise investigate that one source now (bypassing its due-ness check), covering the whole window since its `Last checked:`, and present the findings to the user. Run `source_scheduler.py mark-checked --brain-root <brain> --source <fuente> --status <ok|no_activity|degraded> --apply` only after the user has reviewed those findings — and, if the descriptor declares `Scan targets:`, pass `--scanned` naming every target actually covered; an incomplete claim is refused and the watermark stays put. A check that did not cover that whole window, or that was limited to a single task or topic, is `degraded`, never `ok` or `no_activity`.
 - `revisar fuentes` or `review sources` → list the not-yet-triaged capture under `INBOX/sources/*` for the whole brain (source ingestion is brain-scoped, not per-project) and let the user ask for detail on any item; this only reads and summarizes, it does not triage on its own.
 - `daily [--date YYYY-MM-DD]`, `informe del daily`, or `daily report` → load `references/daily-report.md` and produce the stand-up report for the range from `--date` (default: the latest daily before today) up to today: connect, optionally dump open sessions without closing them, run `daily_report_collect.py`, resolve gaps with the user, then show the report and write it into today's daily only after approval. Read-only until that approval; it never closes sessions, changes the tracker, or commits.
@@ -42,16 +51,7 @@ Do not run broad brain maintenance, standardization, or semantic reorganization 
 - Python 3.x (stdlib only — scripts have no external dependencies).
 - `git` on PATH (used for `git mv` during brain reorganization).
 - A notes brain to connect to.
-- The `brain` skill installed by the agent-brain bootstrap. Codex and OpenCode share `~/.agents/skills/brain`; Claude uses `~/.claude/skills/brain`; Antigravity CLI uses `~/.gemini/antigravity-cli/skills/brain`.
-
-> **Runtime path note:** command examples use the installed Codex/OpenCode skill at
-> `~/.agents/skills/brain/scripts/...`. Resolve that prefix from the runtime that
-> loaded this skill; Claude normally uses `~/.claude/skills/brain/scripts/` and
-> Antigravity uses `~/.gemini/antigravity-cli/skills/brain/scripts/`. A checkout
-> source path such as `~/.local/share/agent-brain/skills/brain/scripts/` is also
-> valid when the runtime loads the skill directly from the repository, but it is
-> not a universal replacement for the installed runtime link. Do not copy a
-> `~/.agents/...` command verbatim into a runtime whose skill lives elsewhere.
+- The `brain` skill installed by the agent-brain bootstrap.
 
 ## Brain resolution
 
@@ -60,7 +60,7 @@ symlink resolves to the current agent-brain model, and it falls back on its own 
 directory is outside every brain (for example a git worktree under `/tmp`):
 
 ```bash
-python3 ~/.agents/skills/brain/scripts/find_home.py "$PWD"
+brain find-home "$PWD"
 ```
 
 Resolution order, handled inside the script (never re-implement it as manual steps):
@@ -81,7 +81,7 @@ resolved, `source`. Handle each outcome:
 **`resolved` + `default` or `home-scan`** → the directory is not inside the brain, so say so
 explicitly when connecting: *"Connected to the default brain X (this directory is outside any
 brain). If you want another one, say so."* Connecting is safe here because the user invoked
-the brain skill. If the user asks for another brain, run `find_home.py --all "$PWD"`: it
+the brain skill. If the user asks for another brain, run `brain find-home --all "$PWD"`: it
 ignores the default and lists every brain reachable from the directory's tree, its ancestors
 and the user's home (deduplicated); present `homes` and let the user pick. If there is no
 default yet and the brain was found by `home-scan`, offer to set it with
@@ -107,14 +107,14 @@ only suggests the default. A brain is connected when the user invokes the skill.
 
 ## After brain resolution
 
-Once a brain path is confirmed, run `session_open.py` immediately. Do not pre-read the brain's `AGENTS.md`, `BRAIN.md`, `WIP/WIP.md`, `TASK_TYPES/TASK_TYPES.md`, or their `_COMMON/*.common.md` sources; the compact digest is the session-start entrypoint.
+Once a brain path is confirmed, run `brain session-open` immediately. Do not pre-read the brain's `AGENTS.md`, `BRAIN.md`, `WIP/WIP.md`, `TASK_TYPES/TASK_TYPES.md`, or their `_COMMON/*.common.md` sources; the compact digest is the session-start entrypoint.
 
 The digest is state-only progressive loading: operational-file presence, open-session state, a lightweight advisory preflight for shared agent work, cwd-filtered WIP snippets, and `TASK_TYPES` index one-liners. The preflight checks branch/worktree and dirty status once when a project cwd is available, reports peer sessions and pending rollover, and never claims ownership, acquires a lock, or blocks shared work. It must not include `AGENTS.md`, `BRAIN.md`, rule, task, or reference bodies. Runtime-injected project instructions are already loaded by the agent runtime; only load a brain operational file later when a matching task requires it, and then load exactly one triggered rule, task, or reference at a time.
 
 Resolve the real session id and runtime before invoking the script. Never pass a timestamp fallback or let the script guess a wrong runtime. If the real id cannot be resolved, stop and ask the user. For Codex, use `resolve_session_id.py --runtime codex --cwd "$(pwd)"`; it asks the local App Server for loaded threads and reads `thread.sessionId` from the unique thread matching the cwd. For OpenCode, prefer `$OPENCODE_SESSION_ID` (authoritative — injected by the agent-brain `brain-session-env` plugin); `resolve_session_id.py --runtime opencode --cwd "$(pwd)"` implements the fallback chain (launch flag → liveness probe → ask-user candidates) and `--install-plugin` enables signal 1.
 
 ```bash
-python3 ~/.agents/skills/brain/scripts/session_open.py \
+brain session-open \
   --brain-root "<brain_path>" \
   --session-id "<REAL session id>" \
   --runtime <antigravity|claude|opencode|codex|generic> \

@@ -5,8 +5,9 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Final, Literal, assert_never
+from typing import Final, Literal
 
+from typing_compat import assert_never
 from _common import Reporter
 from brain_state import OPERATIONAL_TOP_LEVEL_DIRS, STAGING_DIR_NAME, staging_status
 from home_setup_content import SCAFFOLD_DIRECTORIES, TEMPLATE_SYMLINKS

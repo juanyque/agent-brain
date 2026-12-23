@@ -13,7 +13,7 @@ The report is a reading of what the brain already records. It never invents acti
 
 ## Procedure
 
-1. **Connect.** Resolve the brain and run `session_open.py` as for any session start (see `session-lifecycle-routing.md`). If today's daily note is missing, finish that rollover first; the report is stored in today's note.
+1. **Connect.** Resolve the brain and run `brain session-open` as for any session start (see `session-lifecycle-routing.md`). If today's daily note is missing, finish that rollover first; the report is stored in today's note.
 2. **Dump, without closing (optional).** Open sessions in the range may hold facts that exist only in their conversations. Offer to prepare the dump prompt below for each session the user names. You cannot message another runtime, so present the prompt to the user to paste; do it yourself for the current session. A dump is **not** a session close: never set `Status: consolidated`, never archive, never tick the consolidation checklist. Wait for the user to say the sessions answered, or to skip the step.
 3. **Collect.** Run `daily_report_collect.py --brain-root <brain> [--from <date>]` and read its JSON (see `TOOL.daily-report-collect.md`). Do not re-derive what it already attributes to a day. If you read the JSON in a single step, do not save it; if you need it across steps, save it under `WIP/scratch/daily-report/`.
 4. **Resolve gaps with the user.**

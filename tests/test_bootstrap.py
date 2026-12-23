@@ -5,6 +5,7 @@ import pty
 import select
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -38,6 +39,17 @@ def init_repo(brain: Path) -> None:
         raise RuntimeError(result.stderr)
 
 
+def isolated_bootstrap_env(home: Path) -> dict[str, str]:
+    # Keep an installed brain from another checkout out of the fixture.
+    commands = str(home / ".local/bin")
+    return {
+        **os.environ,
+        "HOME": str(home),
+        "BRAIN_BIN_DIR": commands,
+        "PATH": os.pathsep.join((commands, str(Path(sys.executable).parent), os.defpath)),
+    }
+
+
 def run_bootstrap(
     brain: Path,
     home: Path,
@@ -54,10 +66,9 @@ def run_bootstrap(
     ]
     if apply:
         command.append("--apply")
-    env = os.environ.copy()
+    env = isolated_bootstrap_env(home)
     env.update(
         {
-            "HOME": str(home),
             "GIT_CONFIG_GLOBAL": "/dev/null",
             "GIT_CONFIG_SYSTEM": "/dev/null",
             "GIT_EDITOR": "false",
@@ -161,14 +172,22 @@ def run_pty_bootstrap(
 
 
 class BootstrapTests(unittest.TestCase):
+    def test_home_setup_imports_without_site_packages(self) -> None:
+        result = subprocess.run(
+            [sys.executable, "-I", "-S", "-c",
+             "import sys; sys.path.insert(0, sys.argv[1]); import home_setup_filesystem",
+             str(SCRIPT.parent)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_interactive_resolution_surfaces_bootstrap_candidates(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             home = Path(raw) / "home"
             candidate = home / "workspace" / "project"
             (candidate / "WIP").mkdir(parents=True)
             (candidate / "AGENTS.md").write_text("# Project\n", encoding="utf-8")
-            env = os.environ.copy()
-            env["HOME"] = str(home)
+            env = isolated_bootstrap_env(home)
 
             result = subprocess.run(
                 ["bash", str(SCRIPT), "--runtime", "codex"],
@@ -192,8 +211,7 @@ class BootstrapTests(unittest.TestCase):
             candidate = home / "workspace" / "project"
             (candidate / "WIP").mkdir(parents=True)
             (candidate / "AGENTS.md").write_text("# Project\n", encoding="utf-8")
-            env = os.environ.copy()
-            env["HOME"] = str(home)
+            env = isolated_bootstrap_env(home)
 
             returncode, output, elapsed = run_pty_bootstrap(
                 ["bash", str(SCRIPT), "--runtime", "codex"],
@@ -216,8 +234,7 @@ class BootstrapTests(unittest.TestCase):
             home = root / "home"
             brain.mkdir()
             home.mkdir()
-            env = os.environ.copy()
-            env["HOME"] = str(home)
+            env = isolated_bootstrap_env(home)
 
             returncode, output, _elapsed = run_pty_bootstrap(
                 ["bash", str(SCRIPT), "--runtime", "codex"],
@@ -256,6 +273,8 @@ class BootstrapTests(unittest.TestCase):
             git(brain, "config", "tag.gpgSign", "true")
 
             result = run_bootstrap(brain, home, apply=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((home / ".local/bin/brain").resolve(strict=True), SCRIPT.with_name("brain"))
             tags = git(brain, "tag", "--list", "pre-bootstrap-*").stdout.splitlines()
             tag_type = git(brain, "cat-file", "-t", tags[0]).stdout.strip() if tags else ""
             tag_message = git(brain, "for-each-ref", "--format=%(contents)", f"refs/tags/{tags[0]}").stdout if tags else ""
