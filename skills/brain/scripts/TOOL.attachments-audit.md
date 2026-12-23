@@ -7,13 +7,13 @@
 
 ## Scope
 - The script accepts one root path and audits **all `ATTACHMENTS/` folders found under that path**.
-- If the root path is an `ATTACHMENTS/` folder or a subtree below one, that exact path is the audit boundary. This permits a narrow repair without scanning sibling projects or active-process trees.
+- If the root path is an `ATTACHMENTS/` folder or a subtree below one, that exact path is the audit boundary. This permits a narrow repair without moving sibling projects. Reference discovery remains vault-wide.
 - It scans **all markdown notes in the vault** for references, but only proposes actions for attachments inside the discovered `ATTACHMENTS/` folders under the chosen scope.
 - Use the narrowest completed scope. Do not include a subtree still owned by an active process.
 
 ## Safety rules
 - Dry-run by default.
-- Never deletes anything.
+- Never deletes files. Empty source directories may be removed within scope.
 - Automatic moves only happen in `--apply` mode and only for clearly safe cases.
 - Any ambiguity stays unresolved and is reported for manual review.
 - If the vault is a Git repository, safe moves in `--apply` mode should use `git mv` for better traceability.
@@ -72,12 +72,33 @@ own an attachment in practice while mentioning the filename only as plain text. 
 every `ORPHAN_CANDIDATE` and `RELOCATE_CANDIDATE`, the audit also scans markdown
 notes for plain-text mentions of the filename (outside `[[...]]` spans, on name
 boundaries) and lists them as `plain_text_mentions (review before moving)`. The
-warning never changes a classification and never blocks or pauses `--apply`: run the
-dry audit first, review the warnings, and only then invoke `--apply`.
+audit leaves these candidates in place as REVIEW_PLAIN_MENTION.
 
-## Known limitations
-- Automatic moves consider only markdown `[[...]]` references by attachment filename;
-  plain-text mentions produce warnings, not moves.
-- It does not rewrite note contents; it assumes Obsidian's link resolution by filename remains valid after a move.
-- It does not auto-resolve duplicate names or multi-folder ownership conflicts.
-- It is intentionally conservative.
+## Active work and completeness
+
+Repeat `--hold WIP/active --hold QUARANTINE/ATTACHMENTS` for known busy
+paths relative to the vault. These are vetoes, not exclusions from the note
+index. Both modes fail on overlap with the scope or a proposed destination.
+Use a disjoint narrow scope only when references are stable. Never skip
+unreadable notes: a failed traversal, decoding error, ambiguous ownership,
+unsafe link, hard-linked move source or destination collision blocks the batch.
+Ordinary file links can stay local but cannot be moved. Git sources must be tracked.
+
+Cooperating Python writers import `reserve` from model/SCRIPTS/attachment_holds.py.
+Use `with reserve(root, [source, destination], references=True):` around the
+whole operation including note publication, with absolute paths. Setup and basename repairs reserve
+the entire tree. Session open/close and both repairs hold the reference
+barrier during apply. Attachment-only writers can omit references=True when
+they cannot change notes. Audits exclude reference writers globally and hold
+source scopes plus final targets through cleanup. Both modes rebuild the plan
+under the full reservation before accepting it. No waiting: retry after release.
+
+Locks use POSIX flock on stable empty files under /tmp/agent-brain-locks-UID,
+keyed by vault device/inode and normalized path components. The kernel releases
+locks on close or process death. Never remove lock files during use. Participants
+must share host, user, lock directory and vault root. External editors, network
+peers and processes ignoring this protocol are not detected. Keep them idle.
+Pre-existing conflicts stop before moves. An unexpected I/O failure or an
+uncoordinated edit during apply can leave partial work. Inspect before retrying.
+The parser recognizes filename wikilinks and bounded literal mentions, not all
+possible encodings or external references. Notes are never rewritten.

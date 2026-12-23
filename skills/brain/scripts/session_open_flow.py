@@ -54,6 +54,19 @@ def run_flow(request: SessionOpenRequest, hooks: SessionOpenHooks) -> int:
     if not brain_root.is_dir():
         print(f"ERROR: vault root not found: {brain_root}", file=sys.stderr)
         return 1
+    if request.apply:
+        from attachment_holds import reserve
+
+        try:
+            with reserve(brain_root, references=True):
+                return _run(request, brain_root, hooks)
+        except OSError as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+    return _run(request, brain_root, hooks)
+
+
+def _run(request, brain_root, hooks) -> int:
     model_status = current_brain_status(brain_root)
     if model_status != "ok":
         message = "ERROR: brain root is not attached to the current agent-brain model "

@@ -519,6 +519,20 @@ def main() -> int:
         print(f"ERROR: brain root not found: {brain_root}", file=sys.stderr)
         return 1
 
+    if args.apply:
+        sys.path.append(str(Path(__file__).resolve().parents[3] / "model/SCRIPTS"))
+        from attachment_holds import reserve
+
+        try:
+            with reserve(brain_root, [brain_root], references=True):
+                return _run(args, brain_root)
+        except OSError as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+    return _run(args, brain_root)
+
+
+def _run(args, brain_root) -> int:
     exclude_paths = resolve_exclude_paths(brain_root, args.exclude_path)
     use_git = is_inside_git_repo(brain_root)
 

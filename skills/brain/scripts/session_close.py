@@ -578,6 +578,19 @@ def main() -> int:
     if not brain_root.is_dir():
         print(f"ERROR: vault root not found: {brain_root}", file=sys.stderr)
         return 1
+    if args.apply:
+        from attachment_holds import reserve
+
+        try:
+            with reserve(brain_root, references=True):
+                return _run(args, brain_root)
+        except OSError as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+    return _run(args, brain_root)
+
+
+def _run(args, brain_root) -> int:
     model_status = current_brain_status(brain_root)
     if model_status != "ok":
         print(

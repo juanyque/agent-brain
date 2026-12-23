@@ -29,8 +29,10 @@ Exit codes:
 
 Output is JSON. In default mode, homes contains only current-model brains and
 conflicts describes encountered _COMMON entries that are not valid implants.
-With PATH, `status` is resolved|ambiguous|conflict|none and `source` says how a
-resolved brain was found (ancestor|default|home-scan).
+With PATH, `status` is resolved|ambiguous|conflict|partial|none and `source` says how a
+resolved brain was found (ancestor|default|home-scan). A partial scan
+returns exit 1 and a warning. Never choose a candidate from incomplete results:
+ask for an explicit brain path. An inaccessible search root is an error.
 """
 
 from __future__ import annotations
@@ -67,48 +69,35 @@ OP_DIRS = {"journal", "memory", "wip", "_agents", "backlog", "inbox"}
 MARKER_NAMES = {"todo.txt", "todo.md", "wip.txt", "wip.md"}
 
 
-def _iter_filenames(path: Path) -> list[str]:
-    try:
-        return [p.name.lower() for p in path.iterdir() if p.is_file()]
-    except (PermissionError, OSError):
-        return []
-
-
-def _iter_dirnames(path: Path) -> list[str]:
-    try:
-        return [p.name.lower() for p in path.iterdir() if p.is_dir()]
-    except (PermissionError, OSError):
-        return []
-
-
-def _has_op_dirs(path: Path) -> bool:
-    return any(d in OP_DIRS for d in _iter_dirnames(path))
-
-
-def _count_md(path: Path) -> int:
-    return sum(1 for n in _iter_filenames(path) if n.endswith(".md"))
-
-
-def classify(path: Path) -> str:
+def classify(path: Path, warnings: list[str] | None = None) -> str:
     if is_vault(path):
         return "obsidian"
-    names = _iter_filenames(path)
-    has_marker = any(n in MARKER_NAMES for n in names)
-    has_readme = "readme.md" in names
-    if has_marker or _has_op_dirs(path):
+    names = []
+    operational = False
+    for entry in path.iterdir():
+        name = entry.name.lower()
+        if name.startswith("."):
+            continue
+        try:
+            if name in OP_DIRS and entry.is_dir():
+                operational = True
+            if (name in MARKER_NAMES or name.endswith(".md")) and entry.is_file():
+                names.append(name)
+        except OSError:
+            if warnings is None:
+                raise
+            warnings.append("inaccessible entry")
+    if operational or MARKER_NAMES.intersection(names):
         return "generic"
-    if has_readme and _count_md(path) >= 3:
-        return "generic"
-    if _count_md(path) >= GENERIC_MIN_MD:
-        return "generic"
-    return "empty"
+    threshold = 3 if "readme.md" in names else GENERIC_MIN_MD
+    return "generic" if len(names) >= threshold else "empty"
 
 
-def candidate_info(path: Path) -> dict:
+def candidate_info(path: Path, mode: str | None = None) -> dict:
     return {
         "path": str(path.resolve()),
         "name": path.name,
-        "notes_mode": classify(path),
+        "notes_mode": mode or classify(path),
         "has_agents_md": (path / "AGENTS.md").is_file(),
         "has_common": (path / "_COMMON").exists() or (path / "_COMMON").is_symlink(),
     }
@@ -169,85 +158,67 @@ def _mark_nested(homes: list[dict]) -> None:
             home["parent_brain"] = str(parent)
 
 
+def _scan(root: Path, max_depth: int, inspect, warnings: list[str]) -> None:
+    visited = {root.resolve(strict=True)}
+
+    def walk(current: Path, depth: int) -> None:
+        # Preserve evidence of a conflicting _COMMON even on a partial scan.
+        inspect(current)
+        if depth >= max_depth:
+            return
+        for entry in list(current.iterdir()):
+            if (entry.name in SKIP_DIRS or entry.name.startswith((".", "_COMMON.backup-"))):
+                continue
+            try:
+                if entry.is_symlink() or not entry.is_dir():
+                    continue
+                real = entry.resolve(strict=True)
+                if real not in visited:
+                    visited.add(real)
+                    walk(entry, depth + 1)
+            except OSError:
+                warnings.append("inaccessible entry")
+
+    walk(root, 0)
+
+
 def find_implanted_under(
-    root: Path,
-    max_depth: int = 4,
+    root: Path, max_depth: int = 4, *, warnings: list[str] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     result: list[dict] = []
     conflicts: list[dict] = []
-    visited: set[Path] = set()
 
-    def _walk(current: Path, depth: int) -> None:
-        try:
-            entries = list(current.iterdir())
-        except (PermissionError, OSError):
-            return
+    def inspect(current: Path) -> None:
         status = current_brain_status(current)
         if status == "ok":
             result.append(brain_info(current))
         elif status != "missing":
             conflicts.append(conflict_info(current, status))
-        if depth >= max_depth:
-            return
-        for entry in entries:
-            if entry.is_symlink() or not entry.is_dir():
-                continue
-            if (
-                entry.name in SKIP_DIRS
-                or entry.name.startswith(".")
-                or entry.name.startswith("_COMMON.backup-")
-            ):
-                continue
-            real = entry.resolve()
-            if real in visited:
-                continue
-            visited.add(real)
-            _walk(entry, depth + 1)
 
-    visited.add(root.resolve())
-    _walk(root, 0)
-    result = sorted({home["path"]: home for home in result}.values(), key=lambda h: h["path"])
-    conflicts = sorted(
-        {item["path"]: item for item in conflicts}.values(),
-        key=lambda item: item["path"],
-    )
-    _mark_nested(result)
-    return result, conflicts
+    _scan(root, max_depth, inspect, warnings if warnings is not None else [])
+    homes = sorted(result, key=lambda h: h["path"])
+    _mark_nested(homes)
+    return homes, sorted(conflicts, key=lambda item: item["path"])
 
 
-def find_candidates_under(root: Path, max_depth: int = 4) -> list[dict]:
+def find_candidates_under(
+    root: Path, max_depth: int = 4, *, warnings: list[str] | None = None,
+) -> list[dict]:
     result: list[dict] = []
-    visited: set[Path] = {root.resolve()}
 
-    def _walk(current: Path, depth: int) -> None:
-        try:
-            entries = list(current.iterdir())
-        except (PermissionError, OSError):
-            return
-        if classify(current) in ("obsidian", "generic"):
-            result.append(candidate_info(current))
-        if depth >= max_depth:
-            return
-        for entry in entries:
-            if entry.is_symlink() or not entry.is_dir():
-                continue
-            if (
-                entry.name in SKIP_DIRS
-                or entry.name.startswith(".")
-                or entry.name.startswith("_COMMON.backup-")
-            ):
-                continue
-            real = entry.resolve()
-            if real in visited:
-                continue
-            visited.add(real)
-            _walk(entry, depth + 1)
+    def inspect(current: Path) -> None:
+        mode = classify(current, warnings)
+        if mode in ("obsidian", "generic"):
+            result.append(candidate_info(current, mode))
 
-    _walk(root, 0)
-    return sorted(
-        {candidate["path"]: candidate for candidate in result}.values(),
-        key=lambda candidate: candidate["path"],
-    )
+    _scan(root, max_depth, inspect, warnings if warnings is not None else [])
+    return sorted(result, key=lambda candidate: candidate["path"])
+
+
+def _partial(warnings: list[str]) -> dict:
+    if not warnings:
+        return {}
+    return {"partial": True, "warning": "Partial search: inaccessible entries. Confirm an explicit path."}
 
 
 def nearest_implanted_ancestor(target: Path) -> tuple[list[dict], list[dict]]:
@@ -291,7 +262,11 @@ def resolve_from_path(target: Path, scan_home: bool) -> tuple[dict, bool]:
         extra["default_problem"] = default.reason
 
     if scan_home:
-        found, found_conflicts = find_implanted_under(Path.home().resolve())
+        warnings: list[str] = []
+        found, found_conflicts = find_implanted_under(Path.home().resolve(), warnings=warnings)
+        if warnings:
+            return {"status": "partial", "source": "home-scan", "homes": [],
+                    "candidates": found, "conflicts": found_conflicts, **extra, **_partial(warnings)}, False
         if len(found) == 1:
             return {
                 "status": "resolved", "source": "home-scan", "homes": found,
@@ -302,14 +277,15 @@ def resolve_from_path(target: Path, scan_home: bool) -> tuple[dict, bool]:
                 "status": "ambiguous", "source": None, "homes": [],
                 "candidates": found, "conflicts": found_conflicts, **extra,
             }, False
+        extra["conflicts"] = found_conflicts
     return {"status": "none", "source": None, "homes": [], "conflicts": [], **extra}, False
 
 
-def search_all(target: Path) -> tuple[list[dict], list[dict]]:
+def search_all(target: Path, *, warnings: list[str] | None = None) -> tuple[list[dict], list[dict]]:
     """Every brain reachable from `target`'s ancestors, its subtree and HOME (deduplicated)."""
     ancestor_homes, ancestor_conflicts = nearest_implanted_ancestor(target)
-    tree_homes, tree_conflicts = find_implanted_under(target)
-    home_homes, home_conflicts = find_implanted_under(Path.home().resolve())
+    tree_homes, tree_conflicts = find_implanted_under(target, warnings=warnings)
+    home_homes, home_conflicts = find_implanted_under(Path.home().resolve(), warnings=warnings)
     homes = _dedupe([*ancestor_homes, *tree_homes, *home_homes])
     conflicts = sorted(
         {item["path"]: item for item in [*ancestor_conflicts, *tree_conflicts, *home_conflicts]}.values(),
@@ -342,7 +318,15 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    args = parse_args()
+    try:
+        return _main(parse_args())
+    except (OSError, RuntimeError) as error:
+        print(json.dumps({"status": "error", "error": str(error), "homes": [], "conflicts": [], "count": 0}))
+        return 1
+
+
+def _main(args: argparse.Namespace) -> int:
+    warnings: list[str] = []
     provided = args.path is not None
     if provided:
         target = Path(args.path.strip()).expanduser().resolve()
@@ -369,12 +353,12 @@ def main() -> int:
             print(json.dumps({**base, "homes": homes, "conflicts": [], "count": len(homes)}))
             return 0
         if args.all:
-            homes, conflicts = search_all(target)
+            homes, conflicts = search_all(target, warnings=warnings)
             print(json.dumps({
-                **base, "status": "candidates" if homes else "none", "source": "all",
+                **base, **_partial(warnings), "status": "candidates" if homes else "none", "source": "all",
                 "homes": homes, "candidates": [], "conflicts": conflicts, "count": len(homes),
             }))
-            return 0 if homes else 1
+            return 0 if homes and not warnings else 1
         fields, resolved = resolve_from_path(target, scan_home=not args.no_scan)
         fields.setdefault("candidates", [])
         print(json.dumps({**base, **fields, "count": len(fields["homes"])}))
@@ -382,11 +366,12 @@ def main() -> int:
 
     root = Path.home().resolve()
     if args.candidates:
-        homes = find_candidates_under(root)
+        homes = find_candidates_under(root, warnings=warnings)
         conflicts = []
     else:
-        homes, conflicts = find_implanted_under(root)
+        homes, conflicts = find_implanted_under(root, warnings=warnings)
     print(json.dumps({
+        **_partial(warnings),
         "search_root": str(root),
         "provided_path": False,
         "mode": "candidates" if args.candidates else "implanted",
@@ -395,7 +380,7 @@ def main() -> int:
         "conflicts": conflicts,
         "count": len(homes),
     }))
-    return 0 if homes else 1
+    return 0 if homes and not warnings else 1
 
 
 if __name__ == "__main__":

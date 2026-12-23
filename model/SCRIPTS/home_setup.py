@@ -273,6 +273,20 @@ def main() -> int:
     parser.add_argument("--relink-common", action="store_true", help="Repoint only a dangling or missing _COMMON (for example in a git worktree); no backup, scaffolding or staging.")
     parser.add_argument("--symlink-policy", choices=("copy", "keep"), help="Top-level symlink handling during staging: copy (recommended) or keep non-canonical links.")
     args = parser.parse_args()
+    if args.apply:
+        from attachment_holds import reserve
+
+        root = Path(args.brain).expanduser().resolve()
+        if root.is_dir():
+            try:
+                with reserve(root, [root], references=True):
+                    return _run(args)
+            except OSError as error:
+                raise SystemExit(f"Setup blocked: {error}") from error
+    return _run(args)
+
+
+def _run(args: argparse.Namespace) -> int:
     reporter = Reporter(script_log_path(Path(__file__)))
     command_string = build_command_string()
 
