@@ -84,6 +84,19 @@ user-owned Unix sockets matching `daemon/daemon-v[0-9]+.sock` in the profile.
 The backup records these exclusions in `excluded-sockets.txt`. Active sockets
 and other special files block the operation.
 
+Each inventory reports its phase and pass on stderr every five seconds and at
+completion or failure. Counters show completed entries, file bytes hashed,
+extended attributes, excluded sockets, elapsed seconds and average entries/s.
+These lines contain no paths. Passes 1–9 check data backup, profile backup and
+staging (source, copy, source again). Passes 10–11 recheck data and profile.
+Pass 12 checks published data. Copy time between inventories is separate.
+
+Darwin reads extended attributes and probes ACLs without following links.
+Present ACLs retain the ordered, inherited entries from ls. Unsupported APIs
+use the command-line readers. Read errors and observed entry replacements
+abort verification. These checks do not replace offline operation or prevent
+concurrent changes to ancestors.
+
 By default all extended attributes must match. If macOS regenerates
 `com.apple.provenance`, review the mismatch before opting into
 `--allow-provenance-change` on the plan and apply with a fresh backup path.

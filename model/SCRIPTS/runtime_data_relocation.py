@@ -16,6 +16,8 @@ import subprocess
 import sys
 import tempfile
 
+from runtime_inventory import Progress, metadata
+
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--allow-provenance-change", action="store_true",
@@ -51,16 +53,19 @@ def occupied(path: Path) -> bool:
 
 def tree(path: Path):
     yield path
-    if path.is_dir() and not path.is_symlink():
+    if stat.S_ISDIR(path.lstat().st_mode):
         for child in sorted(path.iterdir()):
             yield from tree(child)
 
 
-def digest(path: Path) -> bytes:
+def digest(path: Path, expected, progress: Progress) -> bytes:
     sha = hashlib.sha256()
-    with path.open("rb") as stream:
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        if not os.path.samestat(expected, os.fstat(stream.fileno())):
+            raise OSError("file replaced before hashing")
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             sha.update(chunk)
+            progress.size += len(chunk)
     return sha.digest()
 
 
@@ -98,29 +103,45 @@ def inactive_sockets(profile: Path) -> dict:
     return sockets
 
 
-def inventory(root: Path, excluded: dict | None = None) -> dict:
+def read_acl(path: Path) -> tuple:
+    acl = run(["/bin/ls", "-lde", str(path)])
+    if acl.returncode:
+        raise OSError("could not read an ACL")
+    return tuple(acl.stdout.splitlines()[1:])
+
+
+def inventory(root: Path, excluded: dict | None = None, *, number=0) -> dict:
+    with Progress(number) as progress:
+        return _scan(root, excluded, progress)
+
+
+def _scan(root, excluded, progress):
     entries = {}
     for path in tree(root):
         st = path.lstat()
         if excluded and path.relative_to(root) in excluded:
             if not stat.S_ISSOCK(st.st_mode) or excluded[path.relative_to(root)] != (st.st_dev, st.st_ino, st.st_ctime_ns):
                 raise OSError("profile socket changed during backup")
+            progress.excluded += 1
             continue
-        if path.is_symlink():
+        if stat.S_ISLNK(st.st_mode):
             content = os.readlink(path)
         elif stat.S_ISREG(st.st_mode):
-            content = digest(path)
+            content = digest(path, st, progress)
         elif stat.S_ISDIR(st.st_mode):
             content = None
         else:
             raise OSError("unsupported special file in copy source")
-        acl = run(["/bin/ls", "-lde", str(path)])
-        if acl.returncode:
-            raise OSError("could not read an ACL")
+        acl, attrs = metadata(path, read_acl, xattrs)
+        current = path.lstat()
+        if not os.path.samestat(st, current) or current.st_ctime_ns != st.st_ctime_ns:
+            raise OSError("entry changed during inventory")
+        progress.entries += 1
+        progress.attrs += len(attrs)
         entries[path.relative_to(root)] = (
             st.st_mode, st.st_uid, st.st_gid, st.st_flags,
             None if stat.S_ISLNK(st.st_mode) else st.st_mtime_ns, content,
-            tuple(acl.stdout.splitlines()[1:]), xattrs(path),
+            acl, attrs,
         )
     return entries
 
@@ -184,14 +205,14 @@ def verify_copy(before: dict, after: dict, allow_provenance: bool) -> int:
 
 
 def copy_verified(src: Path, dst: Path, excluded: dict | None = None, *,
-                  allow_provenance: bool = False) -> tuple[dict, dict]:
+                  allow_provenance: bool = False, first=1) -> tuple[dict, dict]:
     if occupied(dst):
         raise OSError("copy destination already exists")
-    before = inventory(src, excluded)
+    before = inventory(src, excluded, number=first)
     copy_tree(src, dst, excluded)
-    after = inventory(dst)
+    after = inventory(dst, number=first + 1)
     changed = verify_copy(before, after, allow_provenance)
-    if inventory(src, excluded) != before:
+    if inventory(src, excluded, number=first + 2) != before:
         raise OSError("copy source changed during verification")
     print(f"verified {dst.name}: {len(after)} entries, {changed} changed com.apple.provenance values", flush=True)
     return before, after
@@ -415,7 +436,7 @@ def check_space(requests: list[tuple[Path, Path]]) -> None:
 
 
 def verify_published_tree(root: Path, expected: dict) -> None:
-    if inventory(root) != expected:
+    if inventory(root, number=12) != expected:
         raise OSError("published tree verification failed")
     for path in tree(root):
         if path.is_symlink() and not within(path.resolve(strict=True), root):
@@ -442,13 +463,13 @@ def apply_relocation(args, brain: Path, layout: RuntimeLayout, retained: Path) -
         sockets = inactive_sockets(profile)
         if sockets:
             (backup / "excluded-sockets.txt").write_text("".join(f"{name}\n" for name in sockets))
-        profile_before, _ = copy_verified(profile, backup / "profile", sockets, allow_provenance=allow)
+        profile_before, _ = copy_verified(profile, backup / "profile", sockets, allow_provenance=allow, first=4)
         stage = Path(tempfile.mkdtemp(prefix=f".{src.name}.stage-", dir=stage_parent))
         print(f"staging: {stage}", flush=True)
-        staged_from, staged = copy_verified(backup / "data", stage / "data", allow_provenance=allow)
+        staged_from, staged = copy_verified(backup / "data", stage / "data", allow_provenance=allow, first=7)
         if staged_from != saved:
             raise OSError("staging verification failed")
-        if (inventory(copy_root) != initial or inventory(profile, sockets) != profile_before
+        if (inventory(copy_root, number=10) != initial or inventory(profile, sockets, number=11) != profile_before
                 or inactive_sockets(profile) != sockets or layout.writer_check(profile, (src, dest, retained))):
             raise OSError("runtime state or writer set changed during preparation")
         _, reason = check_git(brain, layout, stage / "data")
